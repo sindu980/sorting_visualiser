@@ -1,0 +1,338 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sorting Visualizer Pro - All Algorithms</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #e2e8f0;
+}
+
+.container { display: flex; height: 100vh; }
+
+/* LEFT */
+.left {
+  width: 30%;
+  padding: 20px;
+  background: #111827;
+  overflow-y: auto;
+}
+
+.card {
+  background: #1f2937;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+pre {
+  background: #020617;
+  padding: 10px;
+  border-radius: 6px;
+  color: #22c55e;
+  font-size: 12px;
+}
+
+/* RIGHT */
+.right {
+  width: 70%;
+  display: flex;
+  flex-direction: column;
+}
+
+.top-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px;
+  flex-wrap: wrap;
+}
+
+button, select, input {
+  padding: 6px;
+  border-radius: 5px;
+  border: none;
+}
+
+button { background: #38bdf8; }
+
+#array {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* BARS */
+.bar {
+  margin: 2px;
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  border-radius: 4px;
+  color: white;
+  font-size: 10px;
+}
+
+.compare { background: #facc15; }
+.swap { background: #ef4444; }
+.sorted { background: #22c55e; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LEFT -->
+<div class="left">ac
+  <h2 id="algoName"></h2>
+
+  <div class="card">
+    <p id="desc"></p>
+  </div>
+
+  <div class="card">
+    <p><b>Best:</b> <span id="best"></span></p>
+    <p><b>Average:</b> <span id="avg"></span></p>
+    <p><b>Worst:</b> <span id="worst"></span></p>
+    <p><b>Properties:</b> <span id="prop"></span></p>
+  </div>
+
+  <div class="card">
+    <h3>Code</h3>
+    <pre id="code"></pre>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+
+<div class="top-controls">
+  <select id="algo">
+    <option value="bubble">Bubble</option>
+    <option value="selection">Selection</option>
+    <option value="insertion">Insertion</option>
+  </select>
+
+  <input id="input" placeholder="5,3,8,1">
+  <button onclick="useInput()">Use</button>
+  <button onclick="generate()">Random</button>
+  <button onclick="start()">Start</button>
+  <button onclick="nextStep()">Next</button>
+  <button onclick="prevStep()">Prev</button>
+
+  <span>🐢</span>
+  <input type="range" id="speed" min="1" max="100" value="50">
+  <span>⚡</span>
+</div>
+
+<div id="array"></div>
+
+</div>
+</div>
+
+<script>
+
+/* FULL INFO */
+const info={
+  bubble:{
+    name:"Bubble Sort",
+    desc:"Bubble Sort repeatedly compares adjacent elements and swaps them if they are in the wrong order. After each pass, the largest element moves to its correct position.",
+    best:"O(n)",
+    avg:"O(n²)",
+    worst:"O(n²)",
+    prop:"Stable | In-place",
+    code:`for(int i=0;i<n;i++){
+  for(int j=0;j<n-i-1;j++){
+    if(arr[j] > arr[j+1]){
+      swap(arr[j], arr[j+1]);
+    }
+  }
+}`
+  },
+  selection:{
+    name:"Selection Sort",
+    desc:"Selection Sort repeatedly finds the minimum element from the unsorted part and places it at the beginning.",
+    best:"O(n²)",
+    avg:"O(n²)",
+    worst:"O(n²)",
+    prop:"Not Stable | In-place",
+    code:`for(int i=0;i<n;i++){
+  int min=i;
+  for(int j=i+1;j<n;j++){
+    if(arr[j] < arr[min]) min=j;
+  }
+  swap(arr[i], arr[min]);
+}`
+  },
+  insertion:{
+    name:"Insertion Sort",
+    desc:"Insertion Sort builds the sorted array one element at a time by inserting elements into their correct position.",
+    best:"O(n)",
+    avg:"O(n²)",
+    worst:"O(n²)",
+    prop:"Stable | In-place",
+    code:`for(int i=1;i<n;i++){
+  int j=i;
+  while(j>0 && arr[j] < arr[j-1]){
+    swap(arr[j], arr[j-1]);
+    j--;
+  }
+}`
+  }
+};
+
+function updateInfo(){
+  let a=info[algo.value];
+  algoName.innerText=a.name;
+  desc.innerText=a.desc;
+  best.innerText=a.best;
+  avg.innerText=a.avg;
+  worst.innerText=a.worst;
+  prop.innerText=a.prop;
+  code.innerText=a.code;
+}
+
+/* REST SAME (no change in your logic) */
+
+let array=[], steps=[], stepIndex=0;
+let sortedIndices=new Set();
+let originalArray=[];
+
+function generate(){
+  array=Array.from({length:15},()=>Math.floor(Math.random()*100)+10);
+  draw(array);
+}
+
+function useInput(){
+  array=input.value.split(",").map(Number);
+  draw(array);
+}
+
+function draw(arr,h={}){
+  arrayDiv.innerHTML="";
+  arr.forEach((v,i)=>{
+    let bar=document.createElement("div");
+    bar.className="bar";
+    bar.style.height=v*3+"px";
+    bar.style.width=(600/arr.length)+"px";
+
+    if(sortedIndices.has(i)) bar.classList.add("sorted");
+    if(i===h.i||i===h.j) bar.classList.add(h.type);
+
+    bar.innerHTML=`<span>${v}</span>`;
+    arrayDiv.appendChild(bar);
+  });
+}
+
+/* STEPS same as your code */
+function bubbleSteps(arr){ let a=[...arr];
+for(let i=0;i<a.length;i++){
+for(let j=0;j<a.length-i-1;j++){
+steps.push({type:"compare",i:j,j:j+1});
+if(a[j]>a[j+1]){
+steps.push({type:"swap",i:j,j:j+1});
+[a[j],a[j+1]]=[a[j+1],a[j]];
+}}
+steps.push({type:"mark",index:a.length-i-1});
+}}
+
+function selectionSteps(arr){ let a=[...arr];
+for(let i=0;i<a.length;i++){
+let min=i;
+for(let j=i+1;j<a.length;j++){
+steps.push({type:"compare",i:min,j:j});
+if(a[j]<a[min]) min=j;}
+if(min!==i){
+steps.push({type:"swap",i:i,j:min});
+[a[i],a[min]]=[a[min],a[i]];
+}
+steps.push({type:"mark",index:i});
+}}
+
+function insertionSteps(arr){ let a=[...arr];
+for(let i=1;i<a.length;i++){
+let j=i;
+while(j>0){
+steps.push({type:"compare",i:j,j:j-1});
+if(a[j]<a[j-1]){
+steps.push({type:"swap",i:j,j:j-1});
+[a[j],a[j-1]]=[a[j-1],a[j]];
+}else break;
+j--;
+}
+steps.push({type:"markRange",upto:i});
+}}
+
+function applyStep(s){
+if(s.type==="swap"){
+[array[s.i],array[s.j]]=[array[s.j],array[s.i]];
+}
+if(s.type==="mark") sortedIndices.add(s.index);
+if(s.type==="markRange"){
+for(let k=0;k<=s.upto;k++) sortedIndices.add(k);
+}
+draw(array,s);
+}
+
+function nextStep(){
+if(stepIndex>=steps.length) return;
+applyStep(steps[stepIndex++]);
+}
+
+function prevStep(){
+if(stepIndex<=0) return;
+stepIndex--;
+array=[...originalArray];
+sortedIndices.clear();
+for(let i=0;i<stepIndex;i++){
+let s=steps[i];
+if(s.type==="swap"){
+[array[s.i],array[s.j]]=[array[s.j],array[s.i]];
+}
+if(s.type==="mark") sortedIndices.add(s.index);
+if(s.type==="markRange"){
+for(let k=0;k<=s.upto;k++) sortedIndices.add(k);
+}}
+draw(array);
+}
+
+async function start(){
+steps=[];
+stepIndex=0;
+sortedIndices.clear();
+originalArray=[...array];
+
+let type=algo.value;
+if(type==="bubble") bubbleSteps(array);
+if(type==="selection") selectionSteps(array);
+if(type==="insertion") insertionSteps(array);
+
+for(let i=0;i<steps.length;i++){
+nextStep();
+let delay=10+(100-speed.value)*10;
+await new Promise(r=>setTimeout(r,delay));
+}
+}
+
+/* INIT */
+const algo=document.getElementById("algo");
+const arrayDiv=document.getElementById("array");
+const input=document.getElementById("input");
+const speed=document.getElementById("speed");
+
+algo.onchange=updateInfo;
+updateInfo();
+generate();
+
+</script>
+
+</body>
+</html>
+```
